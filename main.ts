@@ -1,8 +1,8 @@
-// Embermaze — entrypoint (Node 22, standard library only).
+// LABYRINTH — Maze Runner: entrypoint (Node 22, standard library only).
 //
-// The game itself is the game/ folder beside this file: plain static files a
-// desktop browser loads offline (game/index.html and its ES modules, no
-// library, no network request). This program hands the entry in: it copies
+// The game itself is the game/ folder beside this file: one self-contained
+// static file (game/index.html) a desktop browser loads offline with no
+// library and no network request. This program hands the entry in: it copies
 // game/ and screenshots/ to the output directory and writes dossier.json,
 // the summary the judge reads, using the vendored make.fun library.
 //
@@ -27,8 +27,8 @@ if (existsSync(join(here, 'screenshots'))) {
 
 // The scorer's caps for this competition: at most 4 screenshots of 256 KiB
 // each; game/ at most 993 entries and 48 MiB in all; dossier source text
-// capped at 160 KiB. Embermaze ships 4 JPEG screenshots and a handful of
-// small source files, comfortably inside every cap.
+// capped at 160 KiB. LABYRINTH ships 4 JPEG screenshots and one small HTML
+// file, comfortably inside every cap.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -39,9 +39,9 @@ const caps: DossierCaps = {
 
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log(`Embermaze: game/ + screenshots/ copied to ${out}, dossier.json written.`);
+  console.log(`LABYRINTH: game/ + screenshots/ copied to ${out}, dossier.json written.`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
-  console.error(`Embermaze: no dossier.json written: ${err.message}`);
+  console.error(`LABYRINTH: no dossier.json written: ${err.message}`);
   process.exitCode = 1;
 }

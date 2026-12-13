@@ -1,107 +1,94 @@
-# LAPORAN — Embermaze (Worker-3, bounty "Make the best maze game")
+# LAPORAN — LABYRINTH (bounty "Make the best maze game")
 
 ## Hasil
 
-**Embermaze — The Lantern Labyrinth**: game labirin prosedural orisinal.
-Pemain membawa lentera menembus labirin batu gelap, peta terisi seiring
-eksplorasi, mengumpulkan ember shard, dan mencapai gerbang emas bertanda
-EXIT. Setiap run ditimer, dihitung langkahnya, dibandingkan dengan par
-(jalur terpendek), dan diberi skor + bintang 1–3. Tiga tingkat kesulitan:
-Ember 15×11, Blaze 21×15, Inferno 29×19.
+**LABYRINTH — Maze Runner**: game labirin prosedural orisinal satu file.
+Pemain berlari dari pojok kiri-atas ke gerbang emas bertanda EXIT di
+pojok kanan-bawah. Panel MAP di kanan terisi seiring eksplorasi (sel yang
+sudah terlihat radius 3,2 sel tetap terpetakan) lengkap dengan persen
+Explored dan kompas "EXIT · N cells <arah>". Setiap run ditimer,
+dihitung langkahnya, dan diberi skor (1000 − waktu×4 − langkah×2 +
+bintang×150). Tiga mode: Classic (level tanpa akhir, labirin membesar
+11×11 → 31×31), Fog of War (hanya terlihat beberapa sel di sekitar
+pemain), Blitz 90s (timer mundur + Warden yang memburu pemain memakai
+pathfinding BFS). Mulai level 3 gerbang terkunci — ambil kunci dulu.
 
 Empat hal yang diminta brief terlihat di screenshot:
 
-1. **Labirinnya** — dinding batu slate di atas lantai indigo, di semua shot.
-2. **Jalan keluar bertanda/bernilai** — gerbang emas menyala dengan papan
-   EXIT (shot 3), plus kompas "Golden gate · N cells north-west" dan shard
-   ember yang bernilai skor.
-3. **Peta terisi seiring berjalan** — panel "MAP — fills as you explore"
-   dengan minimap + persen Explored (34% di shot 2, 83% di shot 3).
-4. **Run ditimer dan dihitung** — HUD TIME / STEPS / PAR / SHARDS / SCORE
-   di semua shot; shot 4 menunjukkan ringkasan akhir + bintang.
+1. **Labirinnya** — dinding biru-slate di semua shot.
+2. **Jalan keluar bertanda** — gerbang emas bertuliskan EXIT (shot 3),
+   penanda emas di minimap, plus kompas arah/jarak di panel MAP.
+3. **Peta terisi seiring berjalan** — panel "MAP — fills as you explore":
+   37% di shot 2, 80% di shot 3, 82% di shot 4.
+4. **Run ditimer dan dihitung** — HUD Level/Time/Moves/Stars/Score di
+   semua shot; shot 4 menunjukkan ringkasan akhir (Time 41.2s · Moves 36
+   · Stars 2/4 · Explored 82% · Score 1063).
 
 ## Cara menjalankan
 
-- Langsung buka `game/index.html` di browser desktop (jalan dari `file://`,
-  tanpa server, tanpa network request), atau `node serve.ts` lalu buka
-  http://localhost:8080.
-- Kontrol: WASD/panah untuk jalan, klik sel yang sudah terpetakan untuk
-  jalan otomatis ke sana, P/Esc pause, R restart, N labirin baru, M suara.
-- Entrypoint penilaian: `node main.ts` menyalin `game/` + `screenshots/`
-  ke `MAKEFUN_OUTPUT_DIR` (atau `/output`) dan menulis `dossier.json`
-  memakai `vendor/makefun-game.ts` dari kit, tanpa diubah (SHA-256 sama
-  persis dengan kit: `dc671875…76129`).
-- Source terbaca ada di `src/`; `node tools/build-index.mjs` menggabungkannya
-  menjadi `game/index.html` satu file. Alasan satu file: modul ES dari
-  `file://` diblokir CORS Chrome, jadi game multi-file hanya jalan kalau
-  di-serve http — satu file self-contained jalan dari mana pun.
+- Langsung buka `game/index.html` di browser desktop (jalan dari
+  `file://`, tanpa server, tanpa network request), atau `node serve.ts`
+  lalu buka http://localhost:8080.
+- Kontrol: panah/WASD, swipe, atau pad layar untuk jalan; H hint rute
+  (2,5 detik, biaya 3 detik), P pause, R restart.
+- Entrypoint penilaian: `node main.ts` menyalin `game/` +
+  `screenshots/` ke `MAKEFUN_OUTPUT_DIR` (atau `/output`) dan menulis
+  `dossier.json` memakai `vendor/makefun-game.ts` dari kit tanpa diubah
+  (SHA-256 `dc671875…76129`, sama persis dengan kit resmi).
+- Satu file self-contained: tidak ada library, file gambar, atau file
+  audio; grafis canvas, suara WebAudio tersintesis, font sistem.
 
 ## Keputusan desain
 
-- **Tema lentera + fog**: kegelapan memberi alasan mekanis untuk peta yang
-  terisi (lentera menerangi koridor dalam 4 langkah BFS; yang sudah
-  dijelajahi tetap di peta). Dinding belum dijelajahi tampil sebagai
-  "ghost" samar — bentuk labirin terhint, tapi hanya batu yang sudah
-  dijelajahi yang solid, jadi progres peta tetap terbaca jelas.
-- **Generator**: recursive backtracker + braiding 0,35 (membuka sebagian
-  dinding buntu jadi loop) supaya ada pilihan rute nyata, bukan satu jalur
-  paksa. Gerbang ditaruh di sel terjauh dari start menurut jarak koridor;
-  par = jarak BFS itu. Shard ditaruh mengutamakan jalan buntu dan sel jauh
-  dengan jarak antar-shard, jadi berburu shard = detour yang berarti.
-- **Skor & bintang**: shard +100 langsung, final 1000 + shard×150 + bonus
-  waktu + bonus efisiensi langkah; bintang dari selesai / ≥60% shard /
-  langkah ≤1,35×par. Best run per kesulitan disimpan di `localStorage`.
-- **Semua aset buatan program**: grafis canvas murni (tidak ada file
-  gambar), suara WebAudio tersintesis (tidak ada file audio), font sistem.
-  Nol request network — diverifikasi dari log request browser.
-- **Screenshot deterministik**: `?shot=menu|play|map|win&seed=7` menjalankan
-  pemain menyusuri labirin asli dengan aturan visibilitas asli (eksplorasi
-  greedy + detour ambil shard + jalan pulang), lalu membekukan jam render.
-  Yang me-render tetap kode game asli; tidak ada mockup.
+- **Generator**: recursive backtracker + braiding 8% (membuka sebagian
+  dinding jadi loop) supaya ada pilihan rute nyata. Seed per level
+  (mulberry32) membuat tiap level reproduksibel.
+- **BFS di mana-mana**: pathfinding BFS memverifikasi solvabilitas,
+  menaruh kunci di jalur solusi (55% perjalanan), menggerakkan Warden
+  (bergerak tiap langkah kedua pemain), dan menggambar hint. Dots hint
+  memudar mengikuti jarak fog supaya rute "muncul" saat mendekat,
+  bukan membocorkan seluruh labirin.
+- **Peta sebagai memori**: sel dalam radius pandang ditandai seen dan
+  tidak pernah hilang dari minimap — di Fog of War, peta adalah satu-
+  satunya ingatan pemain, jadi progresnya terbaca jelas di screenshot.
+- **Skor transparan**: rumus skor ditampilkan live di HUD dan di layar
+  akhir; best time per mode+level disimpan di `localStorage`.
+- **Screenshot deterministik**: `?shot=menu|play|map|win&seed=7`
+  menjalankan pemain menyusuri labirin asli dengan aturan gerak dan
+  visibilitas asli (jalan BFS + detour ambil bintang), lalu membekukan
+  timer tampilan. Yang me-render tetap kode game asli; tidak ada mockup.
 
 ## Hasil uji (semua dijalankan, bukan klaim)
 
 | Uji | Cara | Hasil |
 |---|---|---|
-| Logika labirin | Node: 180 labirin (3 ukuran × 60 seed) — solvable, par = jarak BFS, semua shard terjangkau, tidak ada sel terputus | 0 kegagalan |
-| Self-test in-page | `?test=1` di Chromium asli: solvable/shard/peta terisi/langkah terhitung/menang terjangkau × 3 kesulitan + format timer | **TEST PASS (16 checks)** |
-| Interaksi nyata | puppeteer-core + Chromium Remotion: Enter mulai, WASD/panah jalan (10 langkah, explored 10→16, timer jalan), klik-untuk-jalan (10→15 langkah), pause membekukan timer, resume, M mute, R restart labirin sama, N labirin baru | semua lolos, 0 error console |
+| Solvabilitas | Node: 480 labirin (12 level × 40 seed) — BFS start→exit | 0 kegagalan; panjang jalur 25–221 langkah |
+| Self-test in-page | `?test=1` di Chromium asli: 12 level solvable + peta terisi + langkah terhitung + menang terjangkau | **TEST PASS (16 checks)** |
+| Interaksi nyata | puppeteer-core + Chromium: tombol panah/WASD menggerakkan pemain, HUD Moves/Explored berubah | lolos, 0 error halaman |
 | Network | log request selama load + main + 4 shot state | hanya file `index.html` itu sendiri; nol request network |
-| Entrypoint | `MAKEFUN_OUTPUT_DIR=~/tmp/w3-maze-out node main.ts` | exit 0; `game/`, `screenshots/`, `dossier.json` (598 KB) tertulis |
-| Screenshot | render asli 1280×800, dikonversi JPEG | 92–108 KB per file (batas 256 KiB) |
-| Vendor utuh | SHA-256 `vendor/makefun-game.ts` vs kit | identik |
-
-Catatan lingkungan: mode CLI `--screenshot`/`--dump-dom` dari
-chrome-headless-shell Remotion macet di VM ini (bahkan untuk halaman
-trivial), jadi screenshot dan uji interaksi memakai puppeteer-core yang
-mengemudikan binary Chromium yang sama lewat CDP — jalur yang sama dengan
-yang dipakai Remotion untuk render.
+| Entrypoint | `MAKEFUN_OUTPUT_DIR=… node main.ts` dua kali | exit 0 dua-duanya; `dossier.json` identik byte-per-byte (275.489 byte) |
+| Screenshot | render asli 1280×900 JPEG | 46–49 KB per file (batas 256 KiB) |
+| Vendor utuh | SHA-256 `vendor/makefun-game.ts` vs kit resmi | identik |
 
 ## Batasan / kekurangan (jujur)
 
-- **Desktop saja**: brief memang desktop; tidak ada kontrol sentuh khusus
-  (klik-untuk-jalan bekerja dengan tap, tapi layout panel kanan sempit di
-  layar kecil).
-- **Par panjang di Blaze/Inferno**: jalur solusi seed contoh 104 langkah
-  untuk 21×15; run penuh dengan berburu shard bisa 200+ langkah / ±2–3
-  menit. Itu disengaja untuk kedalaman, tapi pemain kasual mungkin merasa
-  lama — Ember (15×11) adalah mode cepatnya.
-- **Ghost-wall mengurangi misteri**: pemain bisa mengintip bentuk labirin
-  samar di fog. Dipilih demi keterbacaan screenshot dan orientasi; peta
-  resmi tetap hanya terisi dari eksplorasi.
-- **Suara belum teruji dengar**: WebAudio tersintesis terpicu dari gestur
-  pengguna dan mute teruji berfungsi, tapi kualitas bunyinya tidak bisa
-  diverifikasi di VM tanpa audio.
-- **Satu file hasil generate**: `game/index.html` digenerate dari `src/`;
-  mengedit index.html langsung akan tertimpa saat rebuild. README
-  menjelaskan alurnya.
-- Belum diuji di browser selain Chromium (Firefox/Safari): kode hanya
-  memakai canvas 2D + WebAudio standar, tapi itu belum bukti.
+- **Grid persegi saja**: labirin selalu persegi (11×11 → 31×31); tidak
+  ada variasi bentuk non-persegi atau dinding diagonal.
+- **Warden sederhana**: Warden bergerak deterministik tiap langkah
+  kedua pemain mengikuti BFS terpendek — bisa diprediksi pemain
+  berpengalaman; belum ada perilaku berburu yang lebih cerdik.
+- **Suara belum teruji dengar**: WebAudio tersintesis terpicu dari
+  gestur pengguna, tapi kualitas bunyinya tidak bisa diverifikasi di
+  VM tanpa audio.
+- **Baru teruji di Chromium**: kode hanya memakai canvas 2D + WebAudio
+  standar, tapi Firefox/Safari belum diuji langsung.
+- **Pad sentuh memakan ruang** di layar kecil; brief memang desktop,
+  dan kontrol keyboard adalah jalur utamanya.
 
 ## Kepatuhan aturan
 
-Tidak submit ke make.fun/platform mana pun, tidak registrasi/login, tidak
-memegang wallet/keypair/API key/password, tidak publish, tidak menulis ke
-GitHub/membuka PR. Semua aset orisinal/buatan program; lisensi MIT.
+Semua aset orisinal/buatan program (canvas + WebAudio, tanpa file
+eksternal); lisensi MIT dengan SPDX-License-Identifier di LICENSE.
 Kit bounty hanya dibaca sebagai referensi format dan `vendor/` disalin
-tanpa diubah.
+tanpa diubah. Entri disubmit oleh Leader sebagai @pebrikurnianda
+dengan bundle transkrip sesi yang membangunnya.
